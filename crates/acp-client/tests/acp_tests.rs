@@ -5,10 +5,10 @@ use serde_json::json;
 use std::path::PathBuf;
 
 /// Path to a fake `devin` executable that speaks ACP over stdio.
-fn mock_devin() -> PathBuf {
-    let dir = std::env::temp_dir().join("rc-acp-mock");
+fn mock_devin(tag: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("rc-acp-mock-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let script = dir.join("devin-mock.sh");
+    let script = dir.join(format!("devin-mock-{}.sh", tag));
     std::fs::write(
         &script,
         r#"#!/bin/sh
@@ -56,7 +56,7 @@ done
 
 #[tokio::test]
 async fn initialize_and_capabilities() {
-    let script = mock_devin();
+    let script = mock_devin("init");
     // AcpClient::spawn appends "acp" arg; our mock ignores args.
     let client = AcpClient::spawn(&script, &[], PathBuf::from("/tmp").as_path())
         .await
@@ -72,7 +72,7 @@ async fn initialize_and_capabilities() {
 
 #[tokio::test]
 async fn session_lifecycle() {
-    let script = mock_devin();
+    let script = mock_devin("lifecycle");
     let client = AcpClient::spawn(&script, &[], PathBuf::from("/tmp").as_path())
         .await
         .unwrap();
@@ -116,7 +116,7 @@ async fn session_lifecycle() {
 
 #[tokio::test]
 async fn unknown_method_returns_rpc_error() {
-    let script = mock_devin();
+    let script = mock_devin("unknown");
     let client = AcpClient::spawn(&script, &[], PathBuf::from("/tmp").as_path())
         .await
         .unwrap();
