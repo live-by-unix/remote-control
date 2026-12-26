@@ -11,7 +11,12 @@ use std::sync::Arc;
 use tower::ServiceExt;
 
 fn mock_devin() -> PathBuf {
-    let dir = std::env::temp_dir().join("rc-api-mock");
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "rc-api-mock-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
     std::fs::create_dir_all(&dir).unwrap();
     let script = dir.join("devin-mock.sh");
     std::fs::write(
