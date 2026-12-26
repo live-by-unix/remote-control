@@ -69,10 +69,12 @@ const UI = (() => {
   }
 
   function loading(container) {
+    if (!container) return;
     container.innerHTML = '';
     container.appendChild(el('div', { class: 'empty' }, 'Loading…'));
   }
   function empty(container, msg = 'Nothing here yet.') {
+    if (!container) return;
     container.innerHTML = '';
     container.appendChild(el('div', { class: 'empty' }, msg));
   }

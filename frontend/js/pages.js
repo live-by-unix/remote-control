@@ -195,7 +195,7 @@ const Pages = (() => {
     const listWrap = el('div', { class: 'grid', style: 'grid-template-columns: 320px 1fr; gap:14px' });
     const listPanel = el('div', { class: 'panel' }, el('div', { class: 'panel-body flush', id: 'conv-list' }));
     const detailPanel = el('div', { class: 'panel', style: 'min-height:400px' },
-      el('div', { class: 'panel-body', id: 'conv-detail' }, empty(null, 'Select a session to view its conversation.')));
+      el('div', { class: 'panel-body', id: 'conv-detail' }, el('div', { class: 'empty' }, 'Select a session to view its conversation.')));
     listWrap.append(listPanel, detailPanel);
     container.appendChild(listWrap);
 
