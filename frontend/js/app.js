@@ -50,7 +50,10 @@ const App = (() => {
 
     // Try a lightweight authed call to see if we have a session.
     try {
-      await Api.get('/api/status');
+      const st = await Api.get('/api/status');
+      // Restore the CSRF token after a page reload — it lives only in
+      // memory and would otherwise be missing for every mutating request.
+      if (st.session) Api.setSession(st.session);
       enterApp();
     } catch (e) {
       if (e.status === 401) show('login');

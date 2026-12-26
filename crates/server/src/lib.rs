@@ -448,7 +448,10 @@ async fn change_password(
 
 // ---------------- status ----------------
 
-async fn status(State(state): State<SharedState>) -> Json<Value> {
+async fn status(
+    State(state): State<SharedState>,
+    axum::extract::Extension(ctx): axum::extract::Extension<AuthCtx>,
+) -> Json<Value> {
     let devin = state.adapter.probe_status().await;
     let workspaces = state.db.list_workspaces().await.unwrap_or_default();
     let sessions = state
@@ -475,6 +478,12 @@ async fn status(State(state): State<SharedState>) -> Json<Value> {
             "sessions": sessions.len(),
             "running_sessions": running,
             "acp_instances_ready": active_instances,
+        },
+        // Lets the SPA restore its in-memory CSRF token after a page reload;
+        // the token is only ever returned to the authenticated session.
+        "session": {
+            "username": ctx.username,
+            "csrf_token": ctx.csrf_token,
         },
     }))
 }
