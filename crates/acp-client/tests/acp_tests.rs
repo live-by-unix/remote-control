@@ -54,13 +54,28 @@ done
     script
 }
 
+/// Spawn the mock agent, retrying briefly — Linux can return ETXTBSY
+/// when exec'ing a script immediately after writing it.
+async fn spawn_mock(script: &std::path::Path) -> acp_client::AcpClient {
+    for attempt in 0..20 {
+        match AcpClient::spawn(script, &[], PathBuf::from("/tmp").as_path()).await {
+            Ok(c) => return c,
+            Err(acp_client::AcpError::Io(e))
+                if e.kind() == std::io::ErrorKind::ExecutableFileBusy && attempt < 19 =>
+            {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            Err(e) => panic!("spawn failed: {e}"),
+        }
+    }
+    unreachable!()
+}
+
 #[tokio::test]
 async fn initialize_and_capabilities() {
     let script = mock_devin("init");
     // AcpClient::spawn appends "acp" arg; our mock ignores args.
-    let client = AcpClient::spawn(&script, &[], PathBuf::from("/tmp").as_path())
-        .await
-        .unwrap();
+    let client = spawn_mock(&script).await;
     let init = client
         .initialize(&InitializeParams::default())
         .await
@@ -73,9 +88,7 @@ async fn initialize_and_capabilities() {
 #[tokio::test]
 async fn session_lifecycle() {
     let script = mock_devin("lifecycle");
-    let client = AcpClient::spawn(&script, &[], PathBuf::from("/tmp").as_path())
-        .await
-        .unwrap();
+    let client = spawn_mock(&script).await;
     client
         .initialize(&InitializeParams::default())
         .await
@@ -117,9 +130,7 @@ async fn session_lifecycle() {
 #[tokio::test]
 async fn unknown_method_returns_rpc_error() {
     let script = mock_devin("unknown");
-    let client = AcpClient::spawn(&script, &[], PathBuf::from("/tmp").as_path())
-        .await
-        .unwrap();
+    let client = spawn_mock(&script).await;
     client
         .initialize(&InitializeParams::default())
         .await

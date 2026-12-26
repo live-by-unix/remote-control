@@ -1,14 +1,17 @@
-# Accepted-risk advisories. Reviewed 2026-12-26.
+# cargo audit configuration.
 #
-# RUSTSEC-2026-0459 (libsqlite3-sys bundled SQLite < 3.54): requires a local
-# attacker to place a crafted database+-wal pair that the victim then opens.
-# Remote-Control only opens its own SQLite file in the user's data dir;
-# no untrusted parties can write there. sqlx 0.8/0.9 pin libsqlite3-sys 0.30;
-# revisit when sqlx ships a release bundling SQLite >= 3.54.
+# Accepted-risk advisories — reviewed 2026-12-26:
 #
-# RUSTSEC-2026-0543 (rsa Marvin timing sidechannel): rsa is only reachable via
-# sqlx's optional mysql feature, which Remote-Control does not enable — the
-# crate is in the lockfile but never compiled into the binary.
+# RUSTSEC-2026-0459 (libsqlite3-sys bundled SQLite < 3.54, CVE-2026-119375):
+# exploitable only by a local attacker who can place a crafted database+-wal
+# pair that the victim then opens. Remote-Control opens only its own SQLite
+# file inside the user's private data dir. sqlx 0.8/0.9 pin libsqlite3-sys
+# 0.30.x; revisit when a sqlx release bundles SQLite >= 3.54.
+#
+# RUSTSEC-2026-0543 (rsa Marvin timing sidechannel): rsa enters the lockfile
+# only via sqlx's optional mysql feature, which Remote-Control does not
+# enable — the crate is never compiled into the binary.
+[advisories]
 ignore = [
     "RUSTSEC-2026-0459",
     "RUSTSEC-2026-0543",
