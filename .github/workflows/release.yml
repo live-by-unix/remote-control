@@ -57,7 +57,9 @@ jobs:
           EOF
           cd dist
           if [ "${{ matrix.archive }}" = "zip" ]; then
-            powershell -NoProfile -Command "Compress-Archive -Path '$name/*' -DestinationPath 'dist/$name.zip' -Force"
+            abs=$(cygpath -w "$PWD/$name.zip")
+            src=$(cygpath -w "$PWD/$name")
+            powershell -NoProfile -Command "Compress-Archive -Path '$src\\*' -DestinationPath '$abs' -Force"
           else
             tar -czf "$name.tar.gz" "$name"
           fi
