@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remote-Control — Self-Hosted Devin CLI Dashboard</title>
+<meta name="description" content="Remote-Control is an open-source, self-hosted dashboard for managing Devin CLI sessions, conversations, prompts, MCP servers, and configuration from any device.">
+<meta property="og:title" content="Remote-Control — Self-Hosted Devin CLI Dashboard">
+<meta property="og:description" content="Manage Devin CLI sessions, conversations, prompts, MCP servers, and configuration from any device. Self-hosted, open source, no cloud.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://live-by-unix.github.io/remote-control/">
+<meta property="og:image" content="https://live-by-unix.github.io/remote-control/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Remote-Control — Self-Hosted Devin CLI Dashboard">
+<meta name="twitter:description" content="Open-source, self-hosted dashboard for Devin CLI. Sessions, prompts, MCP, config — from any device.">
+<link rel="canonical" href="https://live-by-unix.github.io/remote-control/">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --border:#2d333f;
+  --text:#e6edf3; --muted:#8b949e; --accent:#4f8cff; --accent2:#7c5cff;
+  --green:#3fb950; --yellow:#d29922; --red:#f85149; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono);font-size:.88em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(13,17,23,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--text)}
+.brand:hover{text-decoration:none}
+.brand svg{flex:none}
+nav .links{margin-left:auto;display:flex;gap:18px;font-size:14px}
+nav .links a{color:var(--muted)}
+nav .links a:hover{color:var(--text);text-decoration:none}
+.btn{display:inline-block;background:var(--accent);color:#fff;padding:9px 18px;border-radius:8px;font-weight:600;font-size:14px;border:0;cursor:pointer}
+.btn:hover{background:#3d7bef;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.ghost:hover{border-color:var(--accent);background:var(--bg2)}
+/* hero */
+.hero{padding:96px 0 72px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% -10%,rgba(79,140,255,.18),transparent 70%);pointer-events:none}
+.hero .badge{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(79,140,255,.4);border-radius:999px;padding:4px 12px;margin-bottom:22px;background:rgba(79,140,255,.08)}
+.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.08;font-weight:800;letter-spacing:-.02em}
+.hero h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:640px;margin:22px auto 32px;color:var(--muted);font-size:17px}
+.hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero .meta{margin-top:26px;font-size:13px;color:var(--muted)}
+/* sections */
+section{padding:72px 0;border-top:1px solid var(--border)}
+h2{font-size:30px;font-weight:750;letter-spacing:-.01em;margin-bottom:12px}
+.sub{color:var(--muted);max-width:640px;margin-bottom:40px}
+.grid{display:grid;gap:18px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px}
+.card h3{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.card p{color:var(--muted);font-size:14px}
+.card .ico{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--bg3);flex:none}
+/* dashboard mock */
+.mock{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.mock .bar{display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:#ff5f57}
+.mock .bar i:nth-child(2){background:#febc2e}.mock .bar i:nth-child(3){background:#28c840}
+.mock .bar .url{margin-left:10px;font-size:12px;color:var(--muted);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:2px 10px;font-family:var(--mono)}
+.mock .tag{margin-left:auto;font-size:11px;color:var(--yellow);border:1px solid rgba(210,153,34,.4);border-radius:5px;padding:1px 8px}
+.mock .body{display:grid;grid-template-columns:190px 1fr;min-height:420px}
+.mock .side{border-right:1px solid var(--border);padding:14px 10px;background:var(--bg)}
+.mock .side .logo{font-weight:700;font-size:13px;padding:6px 10px 14px;display:flex;gap:8px;align-items:center}
+.mock .side a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;color:var(--muted);font-size:13px;margin-bottom:2px}
+.mock .side a.on{background:var(--bg3);color:var(--text)}
+.mock .side a svg{width:15px;height:15px;flex:none}
+.mock .main{padding:18px;overflow:hidden}
+.mock .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.mock .row:last-child{border:0}
+.mock .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.mock .dot.g{background:var(--green)}.mock .dot.b{background:var(--accent)}.mock .dot.y{background:var(--yellow)}
+.mock .muted{color:var(--muted)}
+.mock .pill{font-size:11px;border:1px solid var(--border);border-radius:999px;padding:1px 8px;color:var(--muted)}
+.mock .chat{margin-top:14px}
+.mock .msg{max-width:78%;padding:9px 13px;border-radius:12px;font-size:13px;margin-bottom:10px;line-height:1.5}
+.mock .msg.user{background:var(--accent);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.mock .msg.agent{background:var(--bg3);border:1px solid var(--border);border-bottom-left-radius:4px}
+.mock .msg .who{font-size:10px;color:var(--muted);margin-bottom:3px;display:block}
+.mock .msg.agent .who{color:var(--accent)}
+.mock .msg.user .who{color:rgba(255,255,255,.7)}
+.mock .stream{color:var(--muted)}
+.mock .cursor{display:inline-block;width:7px;height:14px;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:760px){.mock .body{grid-template-columns:1fr}.mock .side{display:none}}
+/* steps */
+.step{display:flex;gap:18px}
+.step .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--accent)}
+.step h3{font-size:16px;margin-bottom:4px}
+.step p{color:var(--muted);font-size:14px}
+.steps{display:grid;gap:26px}
+/* code */
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;overflow-x:auto;font-size:13px;line-height:1.7;color:#c9d1d9}
+pre .c{color:#8b949e}.pre-wrap{display:grid;gap:18px}
+/* platforms */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td code{background:var(--bg3);padding:2px 7px;border-radius:5px;font-size:12px}
+/* footer */
+footer{border-top:1px solid var(--border);padding:44px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+footer .links{display:flex;gap:20px;flex-wrap:wrap}
+.demo-note{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--yellow);border:1px solid rgba(210,153,34,.4);background:rgba(210,153,34,.07);border-radius:6px;padding:3px 10px;margin-bottom:18px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="#4f8cff" stroke-width="1.6"/><path d="M8 21h8M12 17v4" stroke="#4f8cff" stroke-width="1.6" stroke-linecap="round"/><path d="M7 8l3 3-3 3M12 14h5" stroke="#7c5cff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Remote-Control
+    </a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#preview">Preview</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/live-by-unix/remote-control">GitHub</a>
+      <a class="btn" style="padding:7px 14px" href="https://github.com/live-by-unix/remote-control/releases/latest">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="badge">Open source · BSD-3-Clause · Self-hosted</span>
+    <h1>Your Devin CLI,<br><span class="grad">from any device.</span></h1>
+    <p>Remote-Control is a self-hosted web dashboard for managing Devin CLI sessions, conversations, prompts, MCP servers, and configuration — from your phone, tablet, or laptop. No cloud, no account, no telemetry.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/live-by-unix/remote-control/releases/latest">Download v1.0.0</a>
+      <a class="btn ghost" href="https://github.com/live-by-unix/remote-control">View on GitHub</a>
+    </div>
+    <div class="meta">macOS · Linux · Windows &nbsp;·&nbsp; Rust + vanilla JS &nbsp;·&nbsp; SQLite</div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything Devin, remotely.</h2>
+    <p class="sub">A complete control surface for Devin CLI — real ACP integration, not a terminal wrapper.</p>
+    <div class="grid g4">
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f8cff" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div><h3>Live sessions</h3><p>Create, load, prompt, and cancel Devin sessions over ACP with streaming updates.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c5cff" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><h3>Prompt Center</h3><p>Multiline composer, mode &amp; model pickers, streaming responses, tool activity.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3fb950" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div><h3>Workspaces</h3><p>Multiple project directories, each with its own supervised <code>devin acp</code> process.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d29922" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div><h3>Secure by default</h3><p>Argon2id auth, CSRF protection, rate limiting, device revocation, audit log.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f8cff" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h3>MCP manager</h3><p>Visual editor for Devin's MCP config — stdio, HTTP, SSE — with secret redaction.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c5cff" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>Config editor</h3><p>Visual + raw JSON editing of Devin config with validation, backups, restore.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3fb950" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg></div><h3>Any device</h3><p>Responsive PWA-style UI for phones, tablets, and desktops.</p></div>
+      <div class="card"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d29922" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg></div><h3>Self-hosted</h3><p>One binary, one SQLite file, zero external services. Your data stays home.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="preview">
+  <div class="wrap">
+    <span class="demo-note">◈ DEMO — illustrative data, not connected to a real Devin installation</span>
+    <h2>Dashboard preview</h2>
+    <p class="sub">The real UI, recreated statically. Dark-first, responsive, vanilla JS — no framework.</p>
+    <div class="mock">
+      <div class="bar"><i></i><i></i><i></i><span class="url">127.0.0.1:8787</span><span class="tag">DEMO DATA</span></div>
+      <div class="body">
+        <div class="side">
+          <div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="#4f8cff" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="#4f8cff" stroke-width="2"/></svg>Remote-Control</div>
+          <a class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Conversations</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Prompt Center</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>MCP Servers</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
+        </div>
+        <div class="main">
+          <div class="row"><span class="dot g"></span><b>Devin CLI</b><span class="muted">v3000.12.28 · authenticated</span><span class="pill" style="margin-left:auto">healthy</span></div>
+          <div class="row"><span class="dot b"></span><b>Workspaces</b><span class="muted">3 registered · ~/projects/app default</span></div>
+          <div class="row"><span class="dot y"></span><b>Active sessions</b><span class="muted">2 running · 7 idle</span></div>
+          <div class="row"><span class="dot g"></span><b>MCP servers</b><span class="muted">5 configured · 4 connected</span></div>
+          <div class="chat">
+            <div class="msg user"><span class="who">you · 21:42</span>Refactor the auth middleware to use the new session store.</div>
+            <div class="msg agent"><span class="who">devin · swe-2-flash-medium · streaming</span>I’ll update <code>auth.rs</code> to read sessions from the store and keep the cookie format unchanged.<span class="cursor"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:22px">
+      <div class="card"><h3>Conversations</h3><p>Full history with Markdown rendering, tool-call activity, timestamps, search, and copy.</p></div>
+      <div class="card"><h3>MCP Management</h3><p>Add, edit, enable/disable stdio·HTTP·SSE servers. Secrets stay redacted everywhere.</p></div>
+      <div class="card"><h3>Configuration</h3><p>Visual + JSON editing of Devin config with validation, atomic writes, backups.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install in under a minute</h2>
+    <p class="sub">Download a binary, run the installer, open the dashboard.</p>
+    <div class="pre-wrap">
+      <div>
+        <h3 style="margin-bottom:12px;font-size:16px">1 · Download &amp; install</h3>
+        <pre><span class="c"># macOS / Linux</span>
+tar xzf remote-control-*.tar.gz
+./remote-control install   <span class="c"># detects devin, inits DB, installs service</span>
+./remote-control start
+
+<span class="c"># then open http://127.0.0.1:8787 and create your admin account</span></pre>
+      </div>
+      <div>
+        <h3 style="margin-bottom:12px;font-size:16px">2 · Reach it from your phone</h3>
+        <pre><span class="c"># Tailscale (recommended — encrypted, zero config)</span>
+remote-control serve --host &lt;your-tailscale-ip&gt;
+<span class="c"># or bind LAN + put Caddy/nginx with TLS in front</span></pre>
+      </div>
+    </div>
+    <table style="margin-top:34px">
+      <thead><tr><th>Platform</th><th>Architectures</th><th>Download</th></tr></thead>
+      <tbody>
+        <tr><td>macOS</td><td>ARM64, x86_64</td><td><a href="https://github.com/live-by-unix/remote-control/releases/latest">release assets</a></td></tr>
+        <tr><td>Linux</td><td>x86_64, ARM64</td><td><a href="https://github.com/live-by-unix/remote-control/releases/latest">release assets</a></td></tr>
+        <tr><td>Windows</td><td>x86_64</td><td><a href="https://github.com/live-by-unix/remote-control/releases/latest">release assets</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrap" style="text-align:center">
+    <h2>Self-hosted means self-hosted.</h2>
+    <p class="sub" style="margin:0 auto 30px">BSD-3-Clause licensed. Fork it, audit it, run it on a Mac mini in a closet.</p>
+    <div class="cta" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <a class="btn" href="https://github.com/live-by-unix/remote-control">Star on GitHub</a>
+      <a class="btn ghost" href="https://github.com/live-by-unix/remote-control#readme">Read the docs</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <b style="color:var(--text)">Remote-Control</b> · BSD-3-Clause © 2026 live-by-unix<br>
+      Built on <a href="https://docs.devin.ai/cli">Devin CLI</a> and the <a href="https://agentclientprotocol.com/">Agent Client Protocol</a>.
+    </div>
+    <div class="links">
+      <a href="https://github.com/live-by-unix/remote-control">GitHub</a>
+      <a href="https://github.com/live-by-unix/remote-control/releases">Releases</a>
+      <a href="https://github.com/live-by-unix/remote-control/blob/main/docs">Docs</a>
+      <a href="https://github.com/live-by-unix/remote-control/security">Security</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64,   os: macos-14,        target: aarch64-apple-darwin,        archive: tar.gz }
+          - { name: macos-x86_64,  os: macos-13,        target: x86_64-apple-darwin,         archive: tar.gz }
+          - { name: linux-x86_64,  os: ubuntu-22.04,    target: x86_64-unknown-linux-gnu,    archive: tar.gz }
+          - { name: linux-arm64,   os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu,  archive: tar.gz }
+          - { name: windows-x86_64, os: windows-2022,   target: x86_64-pc-windows-msvc,      archive: zip }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }} -p cli
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="remote-control-${{ matrix.target }}"
+          mkdir -p "dist/$name"
+          bin="target/${{ matrix.target }}/release/remote-control"
+          if [ "${{ matrix.archive }}" = "zip" ]; then bin="${bin}.exe"; fi
+          cp "$bin" "dist/$name/"
+          cp LICENSE README.md "dist/$name/" 2>/dev/null || true
+          cat > "dist/$name/INSTALL.md" <<'EOF'
+          # Remote-Control
+
+          1. Run `remote-control install` (detects Devin CLI, initializes
+             the database, installs a user-level background service).
+          2. Run `remote-control start` (or `serve` for foreground).
+          3. Open http://127.0.0.1:8787 and complete first-run setup.
+
+          Requires Devin CLI installed and authenticated (`devin auth status`).
+          Docs: https://github.com/live-by-unix/remote-control
+          EOF
+          cd dist
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            (cd "$name" && zip -qr "../$name.zip" .)
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-22.04
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          ls -la
+      - name: Release notes
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat > notes.md <<EOF
+          ## Remote-Control ${TAG}
+
+          Self-hosted web dashboard for managing Devin CLI — sessions,
+          conversations, prompts, MCP servers, and configuration from any
+          device. See the full [changelog](https://github.com/live-by-unix/remote-control/blob/main/CHANGELOG.md).
+
+          ### Install
+
+          \`\`\`sh
+          tar xzf remote-control-<target>.tar.gz   # or unzip on Windows
+          ./remote-control install && ./remote-control start
+          \`\`\`
+
+          Then open http://127.0.0.1:8787. Requires Devin CLI installed and
+          authenticated. Docs: https://github.com/live-by-unix/remote-control
+
+          ### Artifacts
+
+          | Platform | File |
+          | -------- | ---- |
+          | macOS ARM64 | remote-control-aarch64-apple-darwin.tar.gz |
+          | macOS x86_64 | remote-control-x86_64-apple-darwin.tar.gz |
+          | Linux x86_64 | remote-control-x86_64-unknown-linux-gnu.tar.gz |
+          | Linux ARM64 | remote-control-aarch64-unknown-linux-gnu.tar.gz |
+          | Windows x86_64 | remote-control-x86_64-pc-windows-msvc.zip |
+
+          Verify with \`SHA256SUMS.txt\`. Windows ARM64 is not built in this
+          release. Tested against Devin CLI 3000.12.x.
+          EOF
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Remote-Control ${{ github.ref_name }}
+          body_path: notes.md
+          files: artifacts/*

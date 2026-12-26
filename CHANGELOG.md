@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- Self-hosted web dashboard for managing Devin CLI from any device.
+- ACP (Agent Client Protocol) integration over `devin acp` stdio JSON-RPC:
+  capability negotiation, session create/load/prompt/cancel/close, mode and
+  model selection, live `session/update` streaming, permission requests,
+  and Devin `_cognition.ai/*` extension notifications.
+- Workspace registry with per-workspace ACP process supervision, crash
+  recovery, and CLI session discovery via `devin list --format json`.
+- Prompt Center with multiline composer, streaming responses, tool activity,
+  timestamps, copy, and session search.
+- Conversation viewer with safe Markdown rendering (untrusted HTML is never
+  executed).
+- MCP management for Devin CLI config files (`mcp_config.json`, project
+  `.devin/mcp_config.json`): list/add/edit/enable/disable/remove for stdio,
+  HTTP, and SSE servers, with secret redaction and JSONC support.
+- Configuration editor for `~/.config/devin/config.json` and project config
+  with validation, atomic writes, backups, and restore.
+- Authentication: first-run setup, Argon2id password hashing, secure session
+  cookies, CSRF protection, origin validation, login rate limiting, device
+  tracking and revocation, audit log.
+- REST API (`/api/*`) and WebSocket (`/ws`) for live updates.
+- `remote-control` CLI: `serve`, `install`, `start`, `stop`, `restart`,
+  `status`, `doctor`, `update`, `uninstall` with launchd/systemd service
+  integration.
+- SQLite persistence via SQLx migrations (workspaces, sessions, messages,
+  MCP metadata, users, auth sessions, devices, audit log, settings).
+- Responsive dark-first PWA-style frontend (vanilla HTML/CSS/JS, no framework).
+- Embedded static assets so release binaries are fully self-contained.
+- Automated tests: database, ACP protocol (mock agent), API integration
+  (mock ACP), adapter unit tests.
+- GitHub Actions CI, cross-platform release builds, and GitHub Pages demo.
+
+### Known limitations
+
+- Devin Cloud sessions are not supported in v1.0.0 (Devin CLI only).
+- Cross-machine management is not supported; all workspaces live on the host
+  running Remote-Control.
+- Plain-HTTP LAN access is not encrypted; use Tailscale/VPN or a TLS
+  reverse proxy for remote access.
+- Windows ARM64 builds are not produced (toolchain/dependency constraints).

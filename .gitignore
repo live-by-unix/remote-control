@@ -1,0 +1,9 @@
+/target
+**/*.rs.bk
+.DS_Store
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+crates/server/frontend_dist 2>/dev/null
