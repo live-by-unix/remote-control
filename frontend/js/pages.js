@@ -713,7 +713,6 @@ const Pages = (() => {
   function openSession(id) {
     state.currentSessionId = id;
   }
-  Pages.openSession = openSession;
 
   const titles = {
     overview: 'Overview', instances: 'Devin Instances', conversations: 'Conversations',
@@ -722,7 +721,7 @@ const Pages = (() => {
   };
 
   return {
-    state, refreshWorkspaces, defaultWorkspace,
+    state, refreshWorkspaces, defaultWorkspace, openSession,
     pages: {
       overview, instances, conversations, prompt, mcp,
       config: configPage, security, settings: settingsPage,
