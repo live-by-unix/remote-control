@@ -16,6 +16,10 @@ const App = (() => {
   }
 
   async function navigate(page) {
+    // Don't run page loaders while the app shell isn't visible (login,
+    // setup, logged-out states) — they'd fire authenticated API calls that
+    // can only fail (401/428) and spam the console.
+    if (document.getElementById('page-view').classList.contains('hidden')) return;
     if (!Pages.pages[page]) page = 'overview';
     document.querySelectorAll('#nav a').forEach(a =>
       a.classList.toggle('active', a.dataset.page === page));

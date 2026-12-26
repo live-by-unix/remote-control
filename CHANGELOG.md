@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-26
+
+### Fixed
+
+- Frontend boot crash (`Cannot access 'Pages' before initialization`) caused
+  by assigning `Pages.openSession` inside the pages IIFE before the binding
+  initialized; `openSession` is now exposed via the returned object.
+- PWA manifest referenced `icon-192.png`/`icon-512.png` assets that were never
+  shipped, producing 404s; icons now point at the existing `favicon.svg`.
+- Dashboard data went stale: sessions discovered via `devin list` are now
+  persisted to the sessions table (without downgrading running sessions), a
+  background task re-syncs discovery for all workspaces every 60 seconds,
+  read-only pages auto-refresh every 20 seconds and on tab focus, and
+  embedded assets are served with `Cache-Control: no-store`.
+- Page loaders no longer fire authenticated API requests while the login or
+  setup views are shown, eliminating 401/428 console spam after logout or
+  before first-run setup completes.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
