@@ -56,7 +56,7 @@ done
 
 /// Spawn the mock agent, retrying briefly — Linux can return ETXTBSY
 /// when exec'ing a script immediately after writing it.
-async fn spawn_mock(script: &std::path::Path) -> acp_client::AcpClient {
+async fn spawn_mock(script: &PathBuf) -> std::sync::Arc<AcpClient> {
     for attempt in 0..20 {
         match AcpClient::spawn(script, &[], PathBuf::from("/tmp").as_path()).await {
             Ok(c) => return c,

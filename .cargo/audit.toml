@@ -8,11 +8,11 @@
 # file inside the user's private data dir. sqlx 0.8/0.9 pin libsqlite3-sys
 # 0.30.x; revisit when a sqlx release bundles SQLite >= 3.54.
 #
-# RUSTSEC-2026-0543 (rsa Marvin timing sidechannel): rsa enters the lockfile
-# only via sqlx's optional mysql feature, which Remote-Control does not
-# enable — the crate is never compiled into the binary.
+# RUSTSEC-2023-0071 (rsa Marvin timing sidechannel): rsa enters the
+# lockfile only via sqlx's optional mysql feature, which Remote-Control
+# does not enable — the crate is never compiled into the binary.
 [advisories]
 ignore = [
     "RUSTSEC-2026-0459",
-    "RUSTSEC-2026-0543",
+    "RUSTSEC-2023-0071",
 ]
