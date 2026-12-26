@@ -38,11 +38,10 @@ jobs:
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }} -p cli
         env:
-          # Target-scoped flags only — host proc-macro/build deps must link
-          # for arm64. CFLAGS affects only crates that invoke `cc` for the
-          # --target build (none of our host deps compile C).
-          CFLAGS: ${{ matrix.cross }}
-          CXXFLAGS: ${{ matrix.cross }}
+          # Target-scoped only: host proc-macro deps (e.g. sqlx-macros' own
+          # libsqlite3-sys) must keep compiling for the arm64 host.
+          CFLAGS_x86_64-apple-darwin: ${{ matrix.cross }}
+          CXXFLAGS_x86_64-apple-darwin: ${{ matrix.cross }}
           CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS: ${{ matrix.cross && '-C link-arg=-arch -C link-arg=x86_64' || '' }}
       - name: Package
         shell: bash
