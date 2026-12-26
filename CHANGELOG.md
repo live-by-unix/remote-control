@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] - 2026-12-26
+
+### Fixed
+
+- Streaming responses rendered as dozens of tiny bubbles — every ACP
+  `agent_message_chunk`/`agent_thought_chunk` was persisted as its own
+  message row. Chunks are now coalesced into a single message while a turn
+  is running (turn boundary = `_cognition.ai/agent_stopped` → idle), live
+  WebSocket events update the existing bubble in place, and history loads
+  show one bubble per message.
+
 ## [1.0.4] - 2026-12-26
 
 ### Fixed

@@ -349,6 +349,60 @@ impl Db {
         Ok(r.last_insert_rowid())
     }
 
+    /// Insert a message, or append its content to the most recent message in
+    /// the same session when role/kind/tool_name match and that message is
+    /// newer than `merge_window_secs`. Used to coalesce streaming chunks
+    /// (`agent_message_chunk`, `agent_thought_chunk`, …) into single rows.
+    /// Returns (row, merged) where `row` always carries the full accumulated
+    /// content and its database id.
+    pub async fn append_or_insert_message(
+        &self,
+        m: &MessageRow,
+        merge_window_secs: i64,
+    ) -> Result<(MessageRow, bool)> {
+        let last = sqlx::query(
+            "SELECT * FROM (SELECT * FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT 1)",
+        )
+        .bind(&m.session_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        if let Some(row) = last {
+            let last_msg = message_from_row(&row);
+            let fresh = chrono::DateTime::parse_from_rfc3339(&last_msg.created_at)
+                .map(|t| {
+                    (chrono::Utc::now() - t.with_timezone(&chrono::Utc)).num_seconds()
+                        <= merge_window_secs
+                })
+                .unwrap_or(false);
+            if fresh
+                && last_msg.role == m.role
+                && last_msg.kind == m.kind
+                && last_msg.tool_name == m.tool_name
+            {
+                let last_id = last_msg.id.unwrap_or(0);
+                sqlx::query("UPDATE messages SET content = content || ? WHERE id = ?")
+                    .bind(&m.content)
+                    .bind(last_id)
+                    .execute(&self.pool)
+                    .await?;
+                let mut merged = last_msg;
+                merged.content.push_str(&m.content);
+                return Ok((merged, true));
+            }
+        }
+        let mut row = m.clone();
+        row.id = Some(self.add_message(m).await?);
+        Ok((row, false))
+    }
+
+    pub async fn get_message(&self, id: i64) -> Result<Option<MessageRow>> {
+        let row = sqlx::query("SELECT * FROM messages WHERE id = ?")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.as_ref().map(message_from_row))
+    }
+
     pub async fn list_messages(&self, session_id: &str, limit: i64) -> Result<Vec<MessageRow>> {
         let rows = sqlx::query(
             "SELECT * FROM (SELECT * FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?)

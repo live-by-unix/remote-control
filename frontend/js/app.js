@@ -192,16 +192,26 @@ const App = (() => {
     if (idx >= 0) { arr.splice(idx, 1); return true; }
     return false;
   }
+  // Streaming chunks are merged server-side into a single message row;
+  // repeat WS events for the same id must update the bubble in place
+  // rather than appending a duplicate.
+  function upsertLiveMessage(msgs, message) {
+    const existing = message.id != null
+      ? msgs.querySelector(`[data-msg-id="${message.id}"]`)
+      : null;
+    const node = Pages.renderMessage(message);
+    if (existing) existing.replaceWith(node);
+    else msgs.appendChild(node);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
   function onLiveMessage(sessionId, message) {
     if (isEcho(sessionId, message)) return;
     // Prompt center: append if this session is active.
     if (Pages.state.currentSessionId === sessionId) {
       const msgs = document.querySelector('#page-content .chat-messages');
       if (msgs) {
-        const node = Pages.renderMessage(message);
-        // Merge consecutive agent text chunks? Keep simple: append.
-        msgs.appendChild(node);
-        msgs.scrollTop = msgs.scrollHeight;
+        upsertLiveMessage(msgs, message);
       }
       if (message.role === 'agent' || message.role === 'tool') {
         Pages.state.onPromptState && Pages.state.onPromptState(true);
@@ -212,8 +222,7 @@ const App = (() => {
     if (detail && Pages.state.currentSessionId === sessionId) {
       const msgs = detail.querySelector('.chat-messages');
       if (msgs) {
-        msgs.appendChild(Pages.renderMessage(message));
-        msgs.scrollTop = msgs.scrollHeight;
+        upsertLiveMessage(msgs, message);
       }
     }
   }

@@ -144,3 +144,60 @@ async fn audit_and_devices() {
     db.revoke_device("dev1").await.unwrap();
     assert!(db.list_devices().await.unwrap()[0].revoked_at.is_some());
 }
+
+#[tokio::test]
+async fn append_or_insert_merges_stream_chunks() {
+    let db = Db::connect_memory().await.unwrap();
+    let ws = db.add_workspace("ws", "/tmp/ws").await.unwrap();
+    let now = chrono::Utc::now().to_rfc3339();
+    db.upsert_session(&database::SessionRow {
+        id: "s1".into(),
+        workspace_id: ws,
+        title: None,
+        status: "running".into(),
+        source: "acp".into(),
+        cwd: None,
+        mode: None,
+        model: None,
+        raw: None,
+        created_at: now.clone(),
+        updated_at: now.clone(),
+    })
+    .await
+    .unwrap();
+    let mk = |content: &str| database::MessageRow {
+        id: None,
+        session_id: "s1".into(),
+        role: "agent".into(),
+        kind: "text".into(),
+        content: content.into(),
+        tool_name: None,
+        raw: None,
+        created_at: now.clone(),
+    };
+    let (r1, merged1) = db
+        .append_or_insert_message(&mk("Hello"), 1800)
+        .await
+        .unwrap();
+    assert!(!merged1);
+    let (r2, merged2) = db
+        .append_or_insert_message(&mk(" world"), 1800)
+        .await
+        .unwrap();
+    assert!(merged2);
+    assert_eq!(r1.id, r2.id);
+    assert_eq!(r2.content, "Hello world");
+    // Different kind does not merge.
+    let mut tool = mk("call");
+    tool.kind = "tool".into();
+    let (_r3, merged3) = db.append_or_insert_message(&tool, 1800).await.unwrap();
+    assert!(!merged3);
+    // Stale messages outside the window do not merge.
+    let mut old = mk("old");
+    old.created_at = (chrono::Utc::now() - chrono::Duration::hours(2)).to_rfc3339();
+    let (_r4, _) = db.append_or_insert_message(&old, 1800).await.unwrap();
+    let (_r5, merged5) = db.append_or_insert_message(&mk("new"), 1800).await.unwrap();
+    assert!(!merged5);
+    let msgs = db.list_messages("s1", 100).await.unwrap();
+    assert_eq!(msgs.len(), 4);
+}

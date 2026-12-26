@@ -437,9 +437,29 @@ impl DevinAdapter {
                             raw: Some(update.to_string()),
                             created_at: chrono::Utc::now().to_rfc3339(),
                         };
-                        if let Ok(id) = self.db.add_message(&row).await {
-                            let mut row = row;
-                            row.id = Some(id);
+                        // Coalesce streaming chunks into one row, but only
+                        // mid-turn: `_cognition.ai/agent_stopped` flips the
+                        // session to idle at turn end, so a chunk arriving
+                        // while status is idle starts a fresh message and
+                        // consecutive turns never merge.
+                        let running = self
+                            .db
+                            .get_session(&session_id)
+                            .await
+                            .ok()
+                            .flatten()
+                            .map(|s| s.status == "running")
+                            .unwrap_or(false);
+                        let persisted = if running {
+                            self.db.append_or_insert_message(&row, 1800).await
+                        } else {
+                            self.db.add_message(&row).await.map(|id| {
+                                let mut r = row.clone();
+                                r.id = Some(id);
+                                (r, false)
+                            })
+                        };
+                        if let Ok((row, _merged)) = persisted {
                             let _ = self.events.send(AdapterEvent::Message {
                                 session_id: session_id.clone(),
                                 message: row,
