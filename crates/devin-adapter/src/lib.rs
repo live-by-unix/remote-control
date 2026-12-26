@@ -565,6 +565,19 @@ impl DevinAdapter {
                 slot.running = s.status == "running";
             }
         }
+        // Persist discoveries so /api/sessions reflects sessions created
+        // outside Remote-Control (e.g. directly in the Devin CLI).
+        for info in &out {
+            let mut row = info.row.clone();
+            if let Ok(Some(existing)) = self.db.get_session(&row.id).await {
+                // A CLI listing reports "idle"; don't downgrade a session the
+                // adapter knows is running.
+                if existing.status == "running" {
+                    row.status = "running".into();
+                }
+            }
+            let _ = self.db.upsert_session(&row).await;
+        }
         Ok(out)
     }
 

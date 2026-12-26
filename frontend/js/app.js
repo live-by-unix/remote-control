@@ -95,6 +95,21 @@ const App = (() => {
   });
 
   window.addEventListener('hashchange', () => navigate(currentPage()));
+
+  // Auto-refresh read-only data pages so external changes (new Devin CLI
+  // sessions, MCP edits, etc.) show up without a manual reload. Pages with
+  // in-progress forms (prompt composer, config, security, settings) are
+  // skipped to avoid wiping user input.
+  const REFRESHABLE = new Set(['overview', 'instances', 'conversations', 'mcp']);
+  function autoRefresh() {
+    if (document.visibilityState !== 'visible') return;
+    const page = currentPage();
+    if (REFRESHABLE.has(page)) navigate(page);
+  }
+  setInterval(autoRefresh, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') autoRefresh();
+  });
   window.addEventListener('rc:unauthorized', () => { WS.disconnect(); show('login'); });
   window.addEventListener('rc:setup-required', () => show('setup'));
 

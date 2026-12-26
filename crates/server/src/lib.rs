@@ -1163,6 +1163,28 @@ pub async fn build_app(db: Db, adapter: Arc<DevinAdapter>, config: common::Serve
         login_attempts: Mutex::new(HashMap::new()),
     });
 
+    // Background sync: refresh the sessions table from `devin list` for every
+    // workspace so dashboard pages reflect sessions created outside
+    // Remote-Control. The first tick fires immediately.
+    {
+        let sync_state = Arc::clone(&state);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
+            loop {
+                tick.tick().await;
+                let workspaces = match sync_state.db.list_workspaces().await {
+                    Ok(w) => w,
+                    Err(_) => continue,
+                };
+                for w in workspaces {
+                    if let Err(e) = sync_state.adapter.list_sessions(w.id).await {
+                        tracing::debug!("session sync failed for workspace {}: {e}", w.id);
+                    }
+                }
+            }
+        });
+    }
+
     let api = Router::new()
         .route("/api/health", get(health))
         .route("/api/setup", get(setup_status).post(setup))
@@ -1260,7 +1282,10 @@ async fn static_handler(PathUri(uri): PathUri) -> Response {
         let body = file.data.into_owned();
         return (
             StatusCode::OK,
-            [(header::CONTENT_TYPE, content_type(asset_path))],
+            [
+                (header::CONTENT_TYPE, content_type(asset_path)),
+                (header::CACHE_CONTROL, "no-store"),
+            ],
             body,
         )
             .into_response();
@@ -1270,7 +1295,10 @@ async fn static_handler(PathUri(uri): PathUri) -> Response {
         if let Some(file) = FrontendAssets::get("index.html") {
             return (
                 StatusCode::OK,
-                [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
+                [
+                    (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
                 file.data.into_owned(),
             )
                 .into_response();
