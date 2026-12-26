@@ -248,7 +248,7 @@ fn service_paths() -> (PathBuf, String) {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 fn user_id() -> u32 {
     // Avoid a libc dep: read from env is unreliable; use `id -u` fallback below.
     // We implement via std::process instead.
