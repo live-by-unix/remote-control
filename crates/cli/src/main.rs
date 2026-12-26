@@ -358,6 +358,14 @@ fn install_service() -> Result<()> {
     Ok(())
 }
 
+/// Returns true when a platform service unit was installed by `install`.
+fn service_installed() -> bool {
+    let (path, _) = service_paths();
+    path.exists()
+}
+
+/// Start via the platform service manager when installed; otherwise fall
+/// back to spawning `serve` directly.
 fn start() -> Result<()> {
     let pid_path = common::pid_path();
     if let Ok(pid) = std::fs::read_to_string(&pid_path) {
@@ -367,6 +375,43 @@ fn start() -> Result<()> {
                 return Ok(());
             }
         }
+    }
+    #[cfg(target_os = "macos")]
+    if service_installed() {
+        let (_, domain) = service_paths();
+        let label = "com.remote-control.server";
+        // kickstart works whether the job is loaded-and-stopped or running;
+        // bootstrap covers the not-yet-loaded case.
+        let kick = std::process::Command::new("launchctl")
+            .args(["kickstart", "-k", &format!("{domain}/{label}")])
+            .status();
+        if matches!(kick, Ok(s) if s.success()) {
+            println!("Started remote-control service ({domain}/{label}).");
+            println!("Dashboard: http://127.0.0.1:{}", ServerConfig::load().port);
+            return Ok(());
+        }
+        let (plist, _) = service_paths();
+        let boot = std::process::Command::new("launchctl")
+            .args(["bootstrap", &domain, &plist.display().to_string()])
+            .status();
+        if matches!(boot, Ok(s) if s.success()) {
+            println!("Bootstrapped remote-control service.");
+            println!("Dashboard: http://127.0.0.1:{}", ServerConfig::load().port);
+            return Ok(());
+        }
+        println!("  ! launchctl failed; falling back to foreground spawn.");
+    }
+    #[cfg(target_os = "linux")]
+    if service_installed() {
+        let st = std::process::Command::new("systemctl")
+            .args(["--user", "start", "remote-control.service"])
+            .status();
+        if matches!(st, Ok(s) if s.success()) {
+            println!("Started remote-control.service (systemd user).");
+            println!("Dashboard: http://127.0.0.1:{}", ServerConfig::load().port);
+            return Ok(());
+        }
+        println!("  ! systemctl start failed; falling back to foreground spawn.");
     }
     let exe = exe_path();
     let log = std::fs::OpenOptions::new()
@@ -389,6 +434,30 @@ fn start() -> Result<()> {
 }
 
 fn stop() -> Result<()> {
+    // Prefer the service manager: launchd KeepAlive would respawn a plain
+    // SIGTERM, and systemd Restart=on-failure would too.
+    #[cfg(target_os = "macos")]
+    if service_installed() {
+        let (_, domain) = service_paths();
+        let _ = std::process::Command::new("launchctl")
+            .args(["bootout", &format!("{domain}/com.remote-control.server")])
+            .status();
+        let pid_path = common::pid_path();
+        let _ = std::fs::remove_file(&pid_path);
+        println!("Stopped remote-control service.");
+        return Ok(());
+    }
+    #[cfg(target_os = "linux")]
+    if service_installed() {
+        let st = std::process::Command::new("systemctl")
+            .args(["--user", "stop", "remote-control.service"])
+            .status();
+        if matches!(st, Ok(s) if s.success()) {
+            let _ = std::fs::remove_file(common::pid_path());
+            println!("Stopped remote-control.service.");
+            return Ok(());
+        }
+    }
     let pid_path = common::pid_path();
     let Ok(pid_s) = std::fs::read_to_string(&pid_path) else {
         println!("Not running (no pidfile).");
