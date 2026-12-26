@@ -204,8 +204,11 @@ const Pages = (() => {
       if (convFilter.q) params.set('q', convFilter.q);
       if (convFilter.ws) params.set('workspace_id', convFilter.ws);
       const data = await Api.get('/api/sessions?' + params).catch(() => ({ sessions: [] }));
-      state.sessions = data.sessions || [];
+      // The page may have been re-rendered (auto-refresh/navigation) while
+      // the request was in flight — the old nodes are detached.
       const list = document.getElementById('conv-list');
+      if (!list) return;
+      state.sessions = data.sessions || [];
       list.innerHTML = '';
       if (!state.sessions.length) { empty(list, 'No sessions match.'); return; }
       const wsName = (id) => (state.workspaces.find(w => w.id === id) || {}).name || `ws ${id}`;
@@ -224,6 +227,7 @@ const Pages = (() => {
     async function openSessionDetail(id) {
       state.currentSessionId = id;
       const detail = document.getElementById('conv-detail');
+      if (!detail) return;
       detail.innerHTML = '';
       detail.appendChild(el('div', { class: 'empty' }, 'Loading…'));
       try {
